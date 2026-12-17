@@ -318,7 +318,9 @@ module OPilot
         status: 200, headers: { "Content-Type" => "application/json" },
         body: { "total" => 0, "_embedded" => { "elements" => [] } }.to_json
       )
-      check = OpenProject::HealthCheck.new(@ctx, pull: FakePull.new(@ctx, item(subject: "Login")), harness: harness)
+      # `run` judges staleness against Time.now, so the item must be recent.
+      fresh = item(subject: "Login", created_at: Time.now.utc.iso8601)
+      check = OpenProject::HealthCheck.new(@ctx, pull: FakePull.new(@ctx, fresh), harness: harness)
       check.define_singleton_method(:commits) { |_id| {} }
       check.run("42", focus: "the toast")
     end
