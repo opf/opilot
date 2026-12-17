@@ -717,6 +717,28 @@ module OPilot
       teardown_repo_host
     end
 
+  # --- cap_comment ----------------------------------------------------------
+
+  def test_cap_comment_leaves_a_comment_under_the_cap_alone
+    assert_equal "short", Helpers.cap_comment("short", 100)
+    text = "x" * 100
+    assert_same text, Helpers.cap_comment(text, 100)
+  end
+
+  def test_cap_comment_cuts_at_a_line_end_and_says_so
+    text = (1..40).map { |i| "line #{i}" }.join("\n")
+    out = Helpers.cap_comment(text, 200)
+    assert_operator out.length, :<=, 200
+    assert out.end_with?("\n\n#{Helpers::COMMENT_CUT_NOTE}")
+    assert_match(/line \d+\n\n\[/, out, "no line is cut in half")
+  end
+
+  def test_cap_comment_closes_a_fence_it_cut_open
+    text = "Intro\n~~~ruby\n" + ("code\n" * 100)
+    out = Helpers.cap_comment(text, 200)
+    assert_includes out, "code\n~~~\n\n["
+  end
+
   # --- demote_headings (OpenProject comments) ------------------------------
 
   def test_demote_headings_turns_every_atx_level_into_bold

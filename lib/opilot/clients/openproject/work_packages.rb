@@ -178,7 +178,7 @@ module OPilot
         # comment passes through — the LLM's replies, a posted plan, the pd links.
         def add_comment(wp_id, comment:, internal: true)
           post("work_packages/#{wp_id}/activities",
-               { "comment" => { "raw" => Helpers.demote_headings(comment) }, "internal" => internal })
+               { "comment" => { "raw" => Helpers.cap_comment(Helpers.demote_headings(comment)) }, "internal" => internal })
         end
 
         # Acknowledge a comment before opilot starts working — the same operation

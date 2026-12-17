@@ -347,7 +347,7 @@ module OPilot
       end
 
       def add_issue_comment(repo, number, body)
-        @octokit.add_comment(repo, number, body)
+        @octokit.add_comment(repo, number, Helpers.cap_comment(body))
       end
 
       # Post a review carrying inline `suggestion` comments on a PR opilot does
@@ -360,7 +360,7 @@ module OPilot
       def create_review(repo, number, commit_id:, body:, comments:)
         with_retry do
           @octokit.create_pull_request_review(
-            repo, number, commit_id: commit_id, event: "COMMENT", body: body, comments: comments
+            repo, number, commit_id: commit_id, event: "COMMENT", body: Helpers.cap_comment(body), comments: comments
           )
         end
       end
@@ -368,7 +368,7 @@ module OPilot
       # Reply to an inline review comment, keeping the reply in its thread;
       # returns the new comment.
       def reply_to_review_comment(repo, number, body, in_reply_to)
-        @octokit.create_pull_request_comment_reply(repo, number, body, in_reply_to)
+        @octokit.create_pull_request_comment_reply(repo, number, Helpers.cap_comment(body), in_reply_to)
       end
 
       # Add an emoji reaction (default 👀) to a PR comment, acknowledging that

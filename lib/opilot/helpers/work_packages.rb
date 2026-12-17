@@ -82,6 +82,24 @@ module OPilot
       nil
     end
 
+    # GitHub refuses a comment over 65,536 characters, and the refusal reaches
+    # only the log. OpenProject comments share the cap so a reader never waits
+    # on a wall of text.
+    COMMENT_MAX_CHARS = 60_000
+    COMMENT_CUT_NOTE = "[This answer is too long for one comment. It stops here.]".freeze
+
+    # Cuts an over-long comment at a line end and closes a fence left open.
+    def self.cap_comment(text, max = COMMENT_MAX_CHARS)
+      text = text.to_s
+      return text if text.length <= max
+      cut = text[0, max - COMMENT_CUT_NOTE.length - 10]
+      line_end = cut.rindex("\n")
+      cut = cut[0, line_end] if line_end && line_end > cut.length * 0.8
+      fences = cut.lines.map(&:lstrip).select { |l| l.start_with?("```", "~~~") }
+      cut += "\n#{fences.last[0, 3]}" if fences.length.odd?
+      "#{cut}\n\n#{COMMENT_CUT_NOTE}"
+    end
+
     # Demote every ATX markdown heading to bold, for anything posted to a work
     # package: the activity tab is a narrow column, so a plan with five `##`
     # sections spends most of its width on its own titles. Bold reads the same and

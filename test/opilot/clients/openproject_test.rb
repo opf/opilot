@@ -33,6 +33,19 @@ module OPilot
         assert_equal false, posted["internal"], "visibility is untouched"
       end
 
+      def test_add_comment_caps_an_over_long_comment
+        posted = nil
+        stub_request(:post, "#{BASE}/api/v3/work_packages/42/activities")
+          .with { |req| posted = JSON.parse(req.body); true }
+          .to_return(status: 201, body: '{"id":9}')
+
+        @op.add_comment(42, comment: "word\n" * 20_000)
+
+        raw = posted.dig("comment", "raw")
+        assert_operator raw.length, :<=, Helpers::COMMENT_MAX_CHARS
+        assert raw.end_with?(Helpers::COMMENT_CUT_NOTE)
+      end
+
       def test_notifications_lists_the_inbox_with_the_unread_filter_the_server_keeps
         filters = HTTP.encode_filters(%Q([{"readIAN":{"operator":"=","values":["f"]}}]))
         listing = stub_request(:get, "#{BASE}/api/v3/notifications?pageSize=100&offset=1&filters=#{filters}")

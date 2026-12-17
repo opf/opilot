@@ -63,6 +63,26 @@ module OPilot
         assert_requested(stub)
       end
 
+      def test_comments_and_replies_are_capped_below_githubs_limit
+        long = "word\n" * 20_000
+        bodies = []
+        capture = ->(req) { bodies << JSON.parse(req.body)["body"]; true }
+        stub_request(:post, "https://api.github.com/repos/o/r/issues/7/comments")
+          .with(&capture).to_return(status: 201, body: "{}")
+        stub_request(:post, "https://api.github.com/repos/o/r/pulls/7/comments")
+          .with(&capture).to_return(status: 201, body: "{}")
+
+        gh = GitHub.new("token")
+        gh.add_issue_comment("o/r", 7, long)
+        gh.reply_to_review_comment("o/r", 7, long, 22)
+
+        assert_equal 2, bodies.length
+        bodies.each do |b|
+          assert_operator b.length, :<=, Helpers::COMMENT_MAX_CHARS
+          assert b.end_with?(Helpers::COMMENT_CUT_NOTE)
+        end
+      end
+
       def test_react_routes_issue_and_review_comments_to_their_endpoints
         issue  = stub_request(:post, "https://api.github.com/repos/o/r/issues/comments/11/reactions")
                  .with(body: hash_including("content" => "eyes")).to_return(status: 201, body: "{}")
