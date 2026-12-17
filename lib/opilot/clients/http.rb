@@ -25,7 +25,9 @@ module OPilot
       attr_accessor :max_tries, :base_interval
     end
 
-    def self.retry_opts
+    # `target` names what was being reached, so a retry line says where the
+    # failure is ("Errno::ECONNREFUSED" alone names nothing).
+    def self.retry_opts(target = nil)
       {
         on: [
           TransientError,
@@ -42,7 +44,7 @@ module OPilot
         on_retry: proc { |e, try, _, next_interval|
           # next_interval is nil on the final attempt (retriable signalling give-up).
           wait = next_interval ? " — retrying in #{next_interval.round}s…" : ""
-          warn "  ⚠ #{e.class} (attempt #{try})#{wait}"
+          warn "  ⚠ #{e.class}#{" from #{target}" if target} (attempt #{try})#{wait}"
         }
       }
     end
@@ -115,10 +117,15 @@ module OPilot
     # redirects, and sends no JSON Content-Type when there is no body (an
     # attachment download is not a JSON request). A nil token skips auth
     # entirely — see .get_binary on why redirect hops must not carry the key.
+    # Method, host and path — never the query, which carries AppSignal's token.
+    def self.retry_target(verb, uri)
+      "#{verb::METHOD} #{uri.scheme}://#{uri.host}:#{uri.port}#{uri.path}"
+    end
+
     private_class_method def self.request_raw(verb, url, token:, body: nil, bearer: false)
       uri = URI(url)
       last_response = nil
-      Retriable.retriable(**retry_opts) do
+      Retriable.retriable(**retry_opts(retry_target(verb, uri))) do
         Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                         read_timeout: 30, open_timeout: 10) do |http|
           req = verb.new(uri)

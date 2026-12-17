@@ -45,6 +45,7 @@ module OPilot
           raise OPilot::FatalError, "OPILOT_ALLOWED_MATRIX_USERS is empty — the Matrix interface needs an " \
                                     "allowlist of Matrix user ids (e.g. @you:example.org)."
         end
+        log_script "Matrix: connecting to #{@ctx.matrix_url}…"
         @pull.ensure_bot_identity!
         @pull.ensure_joined!
         # The health check tells opilot's own comments apart by this identity.

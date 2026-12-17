@@ -222,7 +222,7 @@ module OPilot
       rescue SocketError, EOFError, Errno::ECONNRESET, Errno::EPIPE => e
         if attempts < 3
           delay = attempts * 10
-          $stdout.puts Rainbow("\n  ⚠ #{e.class} (attempt #{attempts}) — retrying in #{delay}s…").yellow
+          $stdout.puts Rainbow("\n  ⚠ #{e.class} from the harness at #{@ctx.harness_url} (attempt #{attempts}) — retrying in #{delay}s…").yellow
           sleep delay
           retry
         end

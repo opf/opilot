@@ -11,6 +11,16 @@ module OPilot
       refute_includes encoded, " "
     end
 
+    def test_a_retry_warning_names_the_target_but_never_the_query
+      url = "http://homeserver.test:8008/_matrix/whoami?token=secret"
+      stub_request(:get, url).to_raise(Errno::ECONNREFUSED)
+      _, err = capture_io do
+        assert_raises(Clients::HTTP::Error) { Clients::HTTP.get(url, token: nil) }
+      end
+      assert_includes err, "Errno::ECONNREFUSED from GET http://homeserver.test:8008/_matrix/whoami (attempt 1)"
+      refute_includes err, "secret"
+    end
+
     def test_get_returns_status_and_body
       stub_request(:get, URL).to_return(status: 200, body: "hello")
       code, body = Clients::HTTP.get(URL, token: "tok")
