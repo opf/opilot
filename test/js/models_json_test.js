@@ -154,6 +154,12 @@ test('baseUrl is inference-gw, never the model server directly', () => {
   assert.strictEqual(config.apiKey, '$OPILOT_GW_TOKEN');
 });
 
+test('anthropic-messages takes the bare inference-gw address', () => {
+  // The Anthropic SDK appends /v1/messages itself; /v1 here would make /v1/v1.
+  const { config } = only(buildModelsJson({ OPILOT_MODEL_HEAVY: 'anthropic/m', OPILOT_MODEL_API: 'anthropic-messages' }));
+  assert.strictEqual(config.baseUrl, 'http://inference-gw:47292');
+});
+
 test('openai-completions is the default and carries the compat pair', () => {
   // Mandatory, not optional: Ollama, vLLM and SGLang understand neither the
   // developer role nor reasoning_effort.
@@ -223,10 +229,9 @@ test('a light model on another provider is ignored rather than mixed in', () => 
   assert.deepStrictEqual(config.models, [{ id: 'big' }]);
 });
 
-// ── pinning OpenRouter's catalog to openai-completions ───────────────────
+// ── OpenRouter's Claude models on anthropic-messages ─────────────────────
 
 // The shape of pi-ai's providers/data/openrouter.json: keyed by api, then id.
-const OPENAI_COMPAT = { thinkingFormat: 'openrouter', cacheControlFormat: 'anthropic' };
 const CATALOG = {
   'anthropic-messages': {
     'chat:anthropic/claude-haiku-4.5': {
@@ -236,24 +241,22 @@ const CATALOG = {
     },
   },
   'openai-completions': {
-    'chat:anthropic/claude-haiku-4.5:batch': {
-      type: 'chat', id: 'anthropic/claude-haiku-4.5:batch', api: 'openai-completions', compat: OPENAI_COMPAT,
-    },
+    'chat:openai/gpt-x': { type: 'chat', id: 'openai/gpt-x', api: 'openai-completions' },
   },
 };
 
-test('an anthropic-messages model is pinned to openai-completions with its metadata', () => {
-  // anthropic-messages sends x-api-key, which inference-gw 401s. A models entry
-  // inherits nothing, so dropped metadata (`input`) would silently drop pictures;
-  // baseUrl must go so the provider's (inference-gw) applies.
+test('an anthropic-messages model keeps its api and metadata, with the bare gateway as baseUrl', () => {
+  // A models entry inherits nothing, so dropped metadata (`input`) would
+  // silently drop pictures.
   assert.deepStrictEqual(buildOpenRouterModels(CATALOG), [{
-    id: 'anthropic/claude-haiku-4.5', api: 'openai-completions', input: ['text', 'image'],
-    contextWindow: 200000, inputLimits: { images: { resize: { maxWidth: 2000 } } }, compat: OPENAI_COMPAT,
+    id: 'anthropic/claude-haiku-4.5', api: 'anthropic-messages', baseUrl: 'http://inference-gw:47292',
+    input: ['text', 'image'], contextWindow: 200000,
+    inputLimits: { images: { resize: { maxWidth: 2000 } } }, compat: { forceAdaptiveThinking: true },
   }]);
 });
 
-test('a catalog with no openai-completions Claude entry fails the boot', () => {
-  assert.throws(() => buildOpenRouterModels({ 'anthropic-messages': {} }), /compat/);
+test('other OpenRouter models are left to the provider baseUrl', () => {
+  assert.strictEqual(buildOpenRouterModels(CATALOG).some(m => m.id === 'openai/gpt-x'), false);
 });
 
 // ── failing loudly ────────────────────────────────────────────────────────

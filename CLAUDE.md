@@ -543,13 +543,14 @@ starts only when `OPILOT_OP_MCP` is set):
   (`buildModelsJson`). That prefix is the only signal, deliberately — a second
   "mode" variable could disagree with the slug.
 
-  **OpenRouter's Claude models are pinned to `openai-completions`**
-  (`buildOpenRouterModels`). Since pi-ai 0.86 pi's catalog lists them as
-  `anthropic-messages`, which sends the key as `x-api-key` — inference-gw takes
-  only `Authorization: Bearer`, so every call 401'd. The pin copies each
-  entry's catalog metadata at boot, because a `models` entry inherits none of
-  it (without `input`, pi silently drops pictures). Native Anthropic would also
-  need inference-gw to delete an inbound `x-api-key`.
+  **OpenRouter's Claude models use `anthropic-messages`, re-declared with their
+  own `baseUrl`** (`buildOpenRouterModels`). The Anthropic SDK appends
+  `/v1/messages` to it, so these models take the bare inference-gw address
+  while every other API takes `…/v1` (`baseUrlFor`); the provider's `/v1`
+  would make the path `/v1/v1/messages`. The entry copies the catalog's
+  metadata, because a `models` entry inherits none of it (without `input`, pi
+  silently drops pictures). The SDK presents the gateway token as `x-api-key`,
+  which inference-gw accepts beside the Bearer token and always deletes.
 - **Inference gateway** (Node 24, `gateways/inference-gw.js`) — the harness's **only** route to a model,
   and **containment is its load-bearing job, not authentication**. It was once
   called `authgw`, after the only optional thing it does. It does four things,
@@ -569,7 +570,7 @@ starts only when `OPILOT_OP_MCP` is set):
 
   Every client speaks a uniform `/v1`; inference-gw re-applies the upstream's own
   path prefix, so `/v1/chat/completions` reaches `/api/v1/chat/completions` on
-  OpenRouter. That is why `./opilot usage` (`Clients::OpenRouter`) asks for
+  OpenRouter (and `/v1/messages` reaches `/api/v1/messages`). That is why `./opilot usage` (`Clients::OpenRouter`) asks for
   `/v1/credits` and `/v1/key`. It converts **headers, never protocols** — the
   wire format is pi's `api` field (`OPILOT_MODEL_API`), not inference-gw's concern.
   A keyless self-hosted endpoint still goes through it; "no secret to hide" is

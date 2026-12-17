@@ -203,6 +203,15 @@ test('a client-supplied copy of the configured header cannot pass through', () =
   assert.strictEqual('api-key' in out, false);
 });
 
+test('x-api-key (anthropic-messages) is deleted, never shipped upstream', () => {
+  const cfg = parseConfig(env({ OPILOT_INFERENCE_KEY: 'sk-real' }));
+  const out = buildHeaders({ 'x-api-key': GW, 'anthropic-version': '2023-06-01' }, cfg);
+  assert.strictEqual('x-api-key' in out, false);
+  assert.strictEqual(out['authorization'], 'Bearer sk-real');
+  assert.strictEqual(JSON.stringify(out).includes(GW), false);
+  assert.strictEqual(out['anthropic-version'], '2023-06-01');
+});
+
 test('Host carries the hostname, not the pinned address', () => {
   const cfg = parseConfig(env());
   assert.strictEqual(buildHeaders({}, cfg)['host'], 'openrouter.ai');
@@ -215,6 +224,22 @@ test('a wrong gateway token is 401 before any key is attached', () => {
   const { sent, res } = run(cfg, fakeReq({ headers: { authorization: 'Bearer wrong' } }));
   assert.strictEqual(res.statusCode, 401);
   assert.strictEqual(sent, null, 'nothing may be forwarded');
+});
+
+test('the gateway token in x-api-key is accepted and forwarded as the real key', () => {
+  const cfg = parseConfig(env({ OPILOT_INFERENCE_KEY: 'sk-real' }));
+  const { sent, res } = run(cfg, fakeReq({ url: '/v1/messages', headers: { 'x-api-key': GW } }));
+  assert.strictEqual(res.statusCode, null, 'not refused');
+  assert.strictEqual(sent.path, '/api/v1/messages');
+  assert.strictEqual(sent.headers['authorization'], 'Bearer sk-real');
+  assert.strictEqual('x-api-key' in sent.headers, false);
+});
+
+test('a wrong x-api-key is 401 too', () => {
+  const cfg = parseConfig(env({ OPILOT_INFERENCE_KEY: 'sk-real' }));
+  const { sent, res } = run(cfg, fakeReq({ headers: { 'x-api-key': 'wrong' } }));
+  assert.strictEqual(res.statusCode, 401);
+  assert.strictEqual(sent, null);
 });
 
 test('a refused path is 403 and never reaches the upstream', () => {

@@ -143,9 +143,13 @@ function mapPath(cfg, reqUrl) {
 // only because it overwrote that same header. The moment the configured header
 // is a different name (api-key, for Azure OpenAI) a set-without-delete leaves
 // our handshake token in place and ships it to a third party on every call.
+//
+// x-api-key is deleted for the same reason: pi's anthropic-messages client
+// presents the gateway token there (see presentsGwToken).
 function buildHeaders(reqHeaders, cfg) {
   const headers = { ...reqHeaders };
   delete headers['authorization'];
+  delete headers['x-api-key'];
   delete headers[cfg.authHeader];
   if (cfg.apiKey) headers[cfg.authHeader] = cfg.authValue.replace('{key}', cfg.apiKey);
   headers['host'] = cfg.host; // the NAME, not the pinned address
@@ -155,6 +159,12 @@ function buildHeaders(reqHeaders, cfg) {
 // The request handler, separated from createServer so it can be driven
 // directly by tests. `deps.request` is the outbound call and `deps.address`
 // yields the pinned address.
+// The gateway token as pi presents it: a Bearer token on the OpenAI-style
+// APIs, x-api-key on anthropic-messages.
+function presentsGwToken(headers, cfg) {
+  return headers['authorization'] === `Bearer ${cfg.gwToken}` || headers['x-api-key'] === cfg.gwToken;
+}
+
 function createHandler(cfg, deps) {
   const agent = new (cfg.https ? https : http).Agent({ keepAlive: true });
 
@@ -164,9 +174,9 @@ function createHandler(cfg, deps) {
     }
 
     // The client must present the gateway token; reject anything else before
-    // we attach the real key. This check is on OUR handshake and is always a
-    // Bearer token — it is unrelated to how the upstream wants its own key.
-    if (req.headers['authorization'] !== `Bearer ${cfg.gwToken}`) {
+    // we attach the real key. This check is on OUR handshake — it is unrelated
+    // to how the upstream wants its own key.
+    if (!presentsGwToken(req.headers, cfg)) {
       res.writeHead(401, { 'Content-Type': 'text/plain' });
       res.end('unauthorized\n');
       req.resume(); // drain the body so the socket can close cleanly

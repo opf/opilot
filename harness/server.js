@@ -234,17 +234,20 @@ function providerPrefix(slug) {
 const OPENROUTER_CATALOG = '/opt/pi/node_modules/@earendil-works/pi-ai/' +
   'dist/providers/data/openrouter.json';
 
-// Since pi-ai 0.86 the catalog lists OpenRouter's Claude models as
-// anthropic-messages, which sends the key as x-api-key; inference-gw takes
-// only a Bearer token. Pin them to openai-completions, keeping the catalog's
-// metadata (a `models` entry inherits none) and the compat of the catalog's
-// own openai-completions Claude entries.
+// inference-gw's address. pi's OpenAI-style clients append their paths to
+// `${INFERENCE_GW}/v1`; the Anthropic SDK appends `/v1/messages` itself, so an
+// anthropic-messages model takes the bare address.
+const INFERENCE_GW = 'http://inference-gw:47292';
+const baseUrlFor = api => (api === 'anthropic-messages' ? INFERENCE_GW : `${INFERENCE_GW}/v1`);
+
+// pi's catalog lists OpenRouter's Claude models as anthropic-messages. The
+// provider's baseUrl (pi-models.json) ends in /v1, which would make their path
+// /v1/v1/messages, so each is re-declared with its own baseUrl. A `models`
+// entry inherits none of the catalog's metadata (without `input`, pi drops
+// pictures), so the whole entry is copied.
 function buildOpenRouterModels(catalog) {
-  const compat = Object.values(catalog['openai-completions'] || {})
-    .find(m => m.id.startsWith('anthropic/'))?.compat;
-  if (!compat) throw new Error("pi's OpenRouter catalog has no openai-completions Claude entry to copy compat from");
   return Object.values(catalog['anthropic-messages'] || {})
-    .map(({ type, provider, baseUrl, compat: _, ...m }) => ({ ...m, api: 'openai-completions', compat }));
+    .map(({ type, provider, ...m }) => ({ ...m, baseUrl: baseUrlFor(m.api) }));
 }
 
 // Builds a models.json for a self-hosted upstream, from the two slugs already
@@ -254,7 +257,7 @@ function buildOpenRouterModels(catalog) {
 //
 // baseUrl is inference-gw, not the model server: the harness has no other route out,
 // and inference-gw re-applies the upstream's own path prefix. That is why this is
-// always /v1 regardless of what the upstream serves.
+// inference-gw's /v1 regardless of what the upstream serves (baseUrlFor).
 function buildModelsJson(env = process.env) {
   const heavy = env.OPILOT_MODEL_HEAVY || '';
   const light = env.OPILOT_MODEL_LIGHT || '';
@@ -287,7 +290,7 @@ function buildModelsJson(env = process.env) {
   };
 
   const config = {
-    baseUrl: 'http://inference-gw:47292/v1',
+    baseUrl: baseUrlFor(api),
     api,
     // A dummy value, and the convention rather than a workaround: pi hides
     // models that have no auth configured, and keyless servers ignore it.
