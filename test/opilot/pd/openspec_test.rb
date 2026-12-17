@@ -94,14 +94,15 @@ module OPilot
       def test_failures_extracts_per_item_issues_for_the_reprompt
         json = JSON.generate(
           "items" => [
-            { "name" => "add-x", "passed" => false,
-              "issues" => [{ "message" => "requirement 'Skip an occurrence' has no scenarios" }] },
-            { "name" => "add-y", "passed" => true, "issues" => [] }
+            { "id" => "add-x", "type" => "change", "valid" => false,
+              "issues" => [{ "level" => "ERROR", "path" => "x/spec.md",
+                             "message" => "ADDED \"R\" must include at least one scenario" }] },
+            { "id" => "add-y", "type" => "change", "valid" => true, "issues" => [] }
           ]
         )
         with_open3(out: json, success: false) do |os|
           text = OPilot::PD::OpenSpec.failures(os.validate("add-x"))
-          assert_includes text, "add-x: requirement 'Skip an occurrence' has no scenarios"
+          assert_includes text, "add-x x/spec.md: ADDED \"R\" must include at least one scenario"
           refute_includes text, "add-y"
         end
       end

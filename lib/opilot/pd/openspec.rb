@@ -73,11 +73,13 @@ module OPilot
         doc = result.json
         return result.message unless doc.is_a?(Hash) && doc["items"].is_a?(Array)
 
-        lines = doc["items"].reject { |i| i["passed"] }.flat_map do |item|
+        # 2.x reports `valid`; 1.x reported `passed`.
+        lines = doc["items"].reject { |i| i["valid"] || i["passed"] }.flat_map do |item|
           name = item["name"] || item["id"] || "(unnamed)"
           Array(item["issues"] || item["errors"]).map do |issue|
-            detail = issue.is_a?(Hash) ? (issue["message"] || issue.to_json) : issue.to_s
-            "#{name}: #{detail}"
+            next "#{name}: #{issue}" unless issue.is_a?(Hash)
+            where = [name, issue["path"]].compact.join(" ")
+            "#{where}: #{issue["message"] || issue.to_json}"
           end
         end
         lines.empty? ? result.message : lines.join("\n")
