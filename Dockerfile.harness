@@ -1,4 +1,4 @@
-FROM node:24-slim
+FROM node:26-slim
 
 # ripgrep backs pi's `grep` tool.
 RUN apt-get update && apt-get install -y bash git ripgrep && rm -rf /var/lib/apt/lists/*

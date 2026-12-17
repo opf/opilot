@@ -501,7 +501,7 @@ starts only when `OPILOT_OP_MCP` is set):
 
 - **Runner** (Ruby 4.0) — the agent. Polls OpenProject, dispatches intents, calls
   the LLM, pushes branches, opens PRs. Does all real git.
-- **Harness** (Node 24 + [pi], compose service `harness`, `Dockerfile.harness`) —
+- **Harness** (Node 26 + [pi], compose service `harness`, `Dockerfile.harness`) —
   wraps `pi --mode json` via `harness/server.js` on port 47291 (internal network only,
   never published), which translates pi's JSON event stream into the frame
   shapes `lib/opilot/harness.rb` (`OPilot::Harness`) parses. Any model is one
@@ -551,7 +551,7 @@ starts only when `OPILOT_OP_MCP` is set):
   metadata, because a `models` entry inherits none of it (without `input`, pi
   silently drops pictures). The SDK presents the gateway token as `x-api-key`,
   which inference-gw accepts beside the Bearer token and always deletes.
-- **Inference gateway** (Node 24, `gateways/inference-gw.js`) — the harness's **only** route to a model,
+- **Inference gateway** (Node 26, `gateways/inference-gw.js`) — the harness's **only** route to a model,
   and **containment is its load-bearing job, not authentication**. It was once
   called `authgw`, after the only optional thing it does. It does four things,
   and holding the key is that optional one: a **fixed upstream**
@@ -575,7 +575,7 @@ starts only when `OPILOT_OP_MCP` is set):
   wire format is pi's `api` field (`OPILOT_MODEL_API`), not inference-gw's concern.
   A keyless self-hosted endpoint still goes through it; "no secret to hide" is
   not a reason to bypass containment.
-- **MCP gateway** (Node 24, `gateways/mcp-gw.js`) — the harness's only route to the OpenProject
+- **MCP gateway** (Node 26, `gateways/mcp-gw.js`) — the harness's only route to the OpenProject
   MCP server, on whenever the harness is (`OPILOT_OP_MCP`
   defaults **on**; set it to `0`/`false`/`no`/`off` to disable). Same
   containment shape as inference-gw — a fixed upstream (`OPENPROJECT_URL`), an

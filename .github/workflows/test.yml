@@ -42,7 +42,7 @@ jobs:
     # annotations), so that has to keep working on it too.
     runs-on: ubuntu-latest
     container:
-      image: node:24-slim
+      image: node:26-slim
 
     steps:
       - uses: actions/checkout@v7
