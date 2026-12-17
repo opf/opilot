@@ -33,10 +33,11 @@ GEM
       net-http (~> 0.5)
     faraday-retry (2.4.0)
       faraday (~> 2.0)
-    git (5.6.0)
-      activesupport (>= 5.0)
-      addressable (~> 2.8)
-      process_executer (~> 4.1)
+    git (6.1.1)
+      activesupport (>= 7.0.9)
+      addressable (~> 2.9)
+      logger (~> 1.6)
+      process_executer (~> 4.1, >= 4.1.2)
       rchardet (~> 1.9)
     hashdiff (1.2.1)
     i18n (1.15.2)
@@ -60,7 +61,7 @@ GEM
       sawyer (~> 0.9)
     pastel (0.8.0)
       tty-color (~> 0.5)
-    prism (1.9.0)
+    prism (2.3.0-aarch64-linux-gnu)
     process_executer (4.1.5)
       logger (~> 1.5)
       track_open_instances (~> 0.1)
@@ -138,7 +139,7 @@ CHECKSUMS
   faraday (2.16.0) sha256=61129eff2d33a61d95d659de0abc553f53a9b9cca876495498a8b1ed711666a6
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   faraday-retry (2.4.0) sha256=7b79c48fb7e56526faf247b12d94a680071ff40c9fda7cf1ec1549439ad11ebe
-  git (5.6.0) sha256=f10227e352b12804ae6c1947b520f6fb027261c5952e93dafcb08ba7cad65363
+  git (6.1.1) sha256=16faae6cc307810b6ff5e3180a0593baaecf473ab76f870edee3cecd2031f3f9
   hashdiff (1.2.1) sha256=9c079dbc513dfc8833ab59c0c2d8f230fa28499cc5efb4b8dd276cf931457cd1
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   json (3.3.1) sha256=004ae4a1c1b110632839e176f9307b9fba95852ec92b27fbfe897e09db94ba04
@@ -150,7 +151,7 @@ CHECKSUMS
   nokogiri (1.19.7-aarch64-linux-gnu) sha256=8f5e15d299602456406e1f03a9f3456cceb33a0722811e818d2ee2214eb4c84a
   octokit (10.0.0) sha256=82e99a539b7637b7e905e6d277bb0c1a4bed56735935cc33db6da7eae49a24e8
   pastel (0.8.0) sha256=481da9fb7d2f6e6b1a08faf11fa10363172dc40fd47848f096ae21209f805a75
-  prism (1.9.0) sha256=7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85
+  prism (2.3.0-aarch64-linux-gnu) sha256=ff27b3b05bed81018e58ea5f2ecf581105e1e674364317e917546146d559a4d6
   process_executer (4.1.5) sha256=e338925b5e82735e17a20c94a625a6d51412b893893a7507816649c2fc47bba9
   public_suffix (7.1.0) sha256=065ce917c650e71ed3b79f29f950cc64bcec8bf360baf664e0d850a8f3d79db9
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f

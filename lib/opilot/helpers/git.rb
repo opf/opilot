@@ -51,10 +51,10 @@ module OPilot
 
     private
 
-    # Uses revparse instead of branches.local, which parses `git branch -a` and
+    # Uses rev_parse instead of branches.local, which parses `git branch -a` and
     # chokes on "* (no branch)" (detached HEAD) and "+" (branch in a linked worktree).
     def local_branch_exists?(git_repo, branch)
-      git_repo.revparse("refs/heads/#{branch}")
+      git_repo.rev_parse("refs/heads/#{branch}")
       true
     rescue Git::FailedError
       false

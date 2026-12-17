@@ -137,7 +137,7 @@ module OPilot
         @has_changes = has_changes
         @checkouts = []; @commits = []; @configs = []; @fetched = []
       end
-      def revparse(_ref); "sha"; end                 # branch "exists" → checkout, no create
+      def rev_parse(_ref); "sha"; end                 # branch "exists" → checkout, no create
       def checkout(branch, **_opts); @checkouts << branch; end
       def fetch(remote, **opts); @fetched << [remote, opts]; end
       def status_info; FakeStatus.new; end

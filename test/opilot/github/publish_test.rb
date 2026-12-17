@@ -37,7 +37,7 @@ module OPilot
     end
 
     class FakeWorktree
-      def revparse(_ref); "sha"; end          # branch "exists"
+      def rev_parse(_ref); "sha"; end          # branch "exists"
     end
 
     include TestFixtures

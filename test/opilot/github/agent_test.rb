@@ -72,7 +72,7 @@ module OPilot
         @has_changes = has_changes
         @commits = []; @configs = []; @fetched = []; @resets = []; @checkouts = []
       end
-      def revparse(_ref); "sha"; end
+      def rev_parse(_ref); "sha"; end
       def fetch(remote, **opts); @fetched << [remote, opts]; end
       def checkout(branch, **_opts); @checkouts << branch; end
       def reset(ref, **_opts); @resets << ref; end

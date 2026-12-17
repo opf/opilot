@@ -82,7 +82,7 @@ module OPilot
         @head = "origsha"
         @commits = []; @merges = []; @fetched = []; @resets = []; @checkouts = []
       end
-      def revparse(ref); ref == "HEAD" ? @head : "sha"; end
+      def rev_parse(ref); ref == "HEAD" ? @head : "sha"; end
       def fetch(remote, **opts); @fetched << [remote, opts]; end
       def checkout(branch, **_opts); @checkouts << branch; end
       def reset(ref, **_opts); @resets << ref; @head = ref unless ref == "FETCH_HEAD"; end

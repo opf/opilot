@@ -249,17 +249,17 @@ module OPilot
         @github.fetch_branch(head_repo, branch: branch, worktree_path: repo.worktree_host)
         checkout_pr_branch(repo, branch)
         wt            = worktree(repo)
-        original_head = wt.revparse("HEAD")
+        original_head = wt.rev_parse("HEAD")
 
         conflicts  = (force_base_merge || stale_pr?(wt)) ? merge_base(wt, repo, branch, base_ref) : []
-        merged     = conflicts.any? || wt.revparse("HEAD") != original_head
+        merged     = conflicts.any? || wt.rev_parse("HEAD") != original_head
         ci_ref     = ci_failure_ref(dir, base_repo, content["head_sha"].to_s)
         ci_expired = ci_ref == :ci_detail_expired
         ci_ref     = nil if ci_expired
         feedback   = fresh_feedback(dir, content)
 
         if conflicts.empty? && ci_ref.nil? && feedback.empty?
-          if wt.revparse("HEAD") == original_head
+          if wt.rev_parse("HEAD") == original_head
             if ci_expired
               log_script "#{wp_label(wp_id)} (#{repo_name}) — already in sync with #{base_ref}, so there " \
                          "is nothing to push; re-run the failed checks from the GitHub UI instead."
@@ -438,7 +438,7 @@ module OPilot
       # resets the branch and acknowledges nothing, so a re-run starts over.
       def deliver(wp_id, dir, repo, branch, head_repo, base_repo, number, original_head, reply:, feedback:)
         wt = worktree(repo)
-        if wt.revparse("HEAD") == original_head
+        if wt.rev_parse("HEAD") == original_head
           log_script "#{wp_label(wp_id)} (#{repo.name}) — no code changes to push."
         elsif canonical_repo?(head_repo)
           # A PR whose head branch lives on the canonical repo (a maintainer's own

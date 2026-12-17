@@ -421,7 +421,7 @@ module OPilot
         @dirty = dirty; @fetch_error = fetch_error; @read_refs_error = read_refs_error
         @branch_exists = branch_exists; @leftover = leftover
       end
-      def revparse(_ref)
+      def rev_parse(_ref)
         return "abc123" if @branch_exists
         raise Git::FailedError.allocate # branch doesn't exist yet
       end
