@@ -1,5 +1,8 @@
 .opilot/
 .env
+# Profile overlays hold tokens too.
+.env.*
+!.env.example
 .idea/
 .claude/settings.local.json
 .claude/worktrees/

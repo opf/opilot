@@ -197,6 +197,17 @@ It does the following (with human approval steps):
 
 Everything lives in `.env`, which the first run writes interactively. See `.env.example` for the full documentation of variables.
 
+### Profiles
+
+To switch between OpenProject instances (for example edge and community), put the keys of each instance in its own `.env.<name>` file. The launcher reads `.env` first and then the profile file, and the last definition of a key wins. `KEY=` with no value clears a key from `.env`.
+
+```bash
+./opilot --profile edge agent      # one run
+OPILOT_PROFILE=edge ./opilot agent # the same, from the shell
+```
+
+To set a default, add `OPILOT_PROFILE=<name>` to `.env`. Each run prints the profile and its OpenProject URL to stderr. Keep instance keys (`OPENPROJECT_URL`, `OPENPROJECT_TOKEN`, `OPILOT_ALLOWED_OP_USER_IDS`, `APPSIGNAL_*`, `MATRIX_*`) only in the profile files. If one stays in `.env`, a profile that does not set it uses the other instance's value. All profiles share `.opilot/`, so only one agent runs at a time.
+
 ### Models
 
 OPilot harness reaches the inference API through **inference-gw**, a small gateway container that is the harness's only route out. Configure the taget API & auth via environment variables.

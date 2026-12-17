@@ -3,14 +3,53 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 export SCRIPT_DIR
-ENV_FILE="$SCRIPT_DIR/.env"
+BASE_ENV="$SCRIPT_DIR/.env"
+
+# ── Profile ───────────────────────────────────────────────────────────────
+# A profile is .env.<name> layered over .env: one per OpenProject instance
+# (edge, community), holding that instance's URL, token and allowlists. Chosen
+# by a leading `--profile <name>`, else $OPILOT_PROFILE, else an
+# OPILOT_PROFILE= line in .env. One state dir serves every profile (work
+# packages are keyed by host), so the agent lock still allows one agent in all.
+PROFILE="${OPILOT_PROFILE:-}"
+case "${1:-}" in
+  --profile=*) PROFILE="${1#--profile=}"; shift ;;
+  --profile)
+    [ $# -ge 2 ] || { echo "opilot: --profile needs a name" >&2; exit 2; }
+    PROFILE="$2"; shift 2 ;;
+esac
+[ -n "$PROFILE" ] || PROFILE="$(grep '^OPILOT_PROFILE=' "$BASE_ENV" 2>/dev/null | tail -1 | cut -d= -f2- || true)"
+ENV_FILES=("$BASE_ENV")
+ENV_FILE="$BASE_ENV"   # where the wizard saves
+if [ -n "$PROFILE" ]; then
+  if [[ ! "$PROFILE" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "opilot: invalid profile name: $PROFILE" >&2; exit 2
+  fi
+  ENV_FILE="$SCRIPT_DIR/.env.$PROFILE"
+  # Refused rather than ignored: a mistyped name would run on .env alone,
+  # against whichever instance that happens to name.
+  [ -f "$ENV_FILE" ] || { echo "opilot: no profile file .env.$PROFILE — create it (it may start empty)." >&2; exit 2; }
+  ENV_FILES+=("$ENV_FILE")
+fi
 CMD="${1:-}"
 SUB="${2:-}"
 
-# Read / append a single KEY=value in .env. A missing key yields empty (not a
-# failure), so a bare `VAR="$(_env_get KEY)"` is safe under `set -euo pipefail`.
-_env_get() { grep "^$1=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true; }
-_save()    { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; }
+# Read / append a single KEY=value. Files are read in order and the last
+# definition wins, as in Compose; `KEY=` in a profile clears .env's value. A
+# missing key yields empty, so `VAR="$(_env_get KEY)"` is safe under set -e.
+_env_get() {
+  local f v=""
+  for f in "${ENV_FILES[@]}"; do
+    if grep -q "^$1=" "$f" 2>/dev/null; then v="$(grep "^$1=" "$f" | tail -1 | cut -d= -f2-)"; fi
+  done
+  printf '%s\n' "$v"
+}
+_defined() {
+  local f
+  for f in "${ENV_FILES[@]}"; do grep -q "^$1=" "$f" 2>/dev/null && return 0; done
+  return 1
+}
+_save()    { printf '%s=%s\n' "$1" "$2" >> "$ENV_FILE"; chmod 600 "$ENV_FILE"; }
 # True when CMD is one of the listed words, e.g. `_is agent chat`.
 _is() { [[ " $* " == *" $CMD "* ]]; }
 # Which loops a command starts: `agent` alone runs both, `agent op`/`agent gh`
@@ -19,13 +58,19 @@ _is() { [[ " $* " == *" $CMD "* ]]; }
 _runs_op() { _is agent && { [ -z "$SUB" ] || [ "$SUB" = op ]; }; }
 _runs_gh() { _is agent && { [ -z "$SUB" ] || [ "$SUB" = gh ]; }; }
 # docker compose bound to opilot's compose file.
-dc() { docker compose -f "$SCRIPT_DIR/compose.yml" "$@"; }
+# Every env file is passed, because a given --env-file replaces Compose's own
+# .env lookup. Built per call: the wizard may create .env mid-run.
+dc() {
+  local f args=()
+  for f in "${ENV_FILES[@]}"; do [ -f "$f" ] && args+=(--env-file "$f"); done
+  docker compose -f "$SCRIPT_DIR/compose.yml" ${args[@]+"${args[@]}"} "$@"
+}
 
 # True when the wizard should prompt for KEY (not yet in .env). Teardown
 # commands like `reset` never prompt — the wizard would ask for config (and
 # tokens) reset is about to discard. Nor do `op` and `gh`: their stdout is JSON for a
 # pipe, and a prompt behind one hangs with no visible question.
-_need() { ! _is reset op gh && ! grep -q "^$1=" "$ENV_FILE" 2>/dev/null; }
+_need() { ! _is reset op gh && ! _defined "$1"; }
 
 # ── Cleanup ───────────────────────────────────────────────────────────────
 # One trap for the whole run. Each step that acquires something records it
@@ -77,6 +122,11 @@ if _locks_agent "$@"; then
   LOCK_HELD=1
 fi
 
+# On stderr, so `op`/`gh` JSON on stdout stays clean.
+if [ -n "$PROFILE" ]; then
+  echo "[ profile $PROFILE — ${OPENPROJECT_URL:-$(_env_get OPENPROJECT_URL)} ]" >&2
+fi
+
 # ── First-run setup ───────────────────────────────────────────────────────
 if _need OPENPROJECT_URL; then
   echo ""; echo "=== First run — quick setup ==="; echo ""
@@ -90,7 +140,6 @@ if _need OPENPROJECT_URL; then
   done
   _save OPENPROJECT_URL "$OPENPROJECT_URL"
   _save OPENPROJECT_TOKEN "$OPENPROJECT_TOKEN"
-  chmod 600 "$ENV_FILE"
   echo ""
 fi
 

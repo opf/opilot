@@ -437,6 +437,8 @@ before touching anything under `lib/opilot/pd/`.
 ## Commands
 
 ```bash
+# Any command takes a leading `--profile <name>` (or OPILOT_PROFILE): .env.<name> is read
+# after .env, last definition wins. One .opilot/ serves every profile.
 # Run every agent loop (polls every 20s; Matrix only when configured) — the normal way to run opilot.
 # `agent op` / `agent gh` run one.
 ./opilot agent
