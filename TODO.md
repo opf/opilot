@@ -3,6 +3,7 @@
 OPilot's roadmap. See [README.md](README.md) for what the project already does.
 
 ## Productization
+* Add an interim web UI for the external agent
 * Wire the agent into our Compose stack!
   * either via an override file or a separate branch/fork
 * Point OPilot to our custom LLM
