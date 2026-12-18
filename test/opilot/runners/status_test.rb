@@ -68,6 +68,18 @@ module OPilot
       refute_includes out, "not a member"
     end
 
+    def test_a_failed_comment_check_marks_only_its_own_project
+      stub_instance
+      filters = Clients::OpenProject::Query.filter("project", "=", 1)
+      stub_request(:get, %r{#{API}work_packages})
+        .with(query: hash_including("filters" => filters)).to_raise(SocketError)
+      out = nil
+      capture_io { out = run_status }
+
+      assert_match(/MEM\s+Member project\s+not a member\s+\?\s+yes/, out)
+      assert_match(/PUB\s+Public project\s+not a member\s+no\s+no/, out, "the other checks still ran, in order")
+    end
+
     def test_a_failed_project_read_is_reported_and_the_local_list_still_prints
       stub_request(:get, %r{#{API}users/me}).to_return(json("id" => 557, "name" => "Chomper"))
       stub_request(:get, %r{#{API}projects}).to_return(status: 500, body: "{}")

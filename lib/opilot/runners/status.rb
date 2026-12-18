@@ -9,9 +9,11 @@ module OPilot
       Resource = Clients::OpenProject::Resource
       Query    = Clients::OpenProject::Query
 
-      # One work-package read per project answers "may comment"; past this many
-      # projects the rest are shown unchecked rather than slowing the command.
-      MAX_COMMENT_CHECKS = 50
+      # "May comment" has no capability action, so it is read from one work
+      # package per project. The reads run COMMENT_CHECK_THREADS at a time; past
+      # MAX_COMMENT_CHECKS projects the rest are shown unchecked.
+      MAX_COMMENT_CHECKS    = 200
+      COMMENT_CHECK_THREADS = 8
 
       def initialize(ctx, api: nil)
         @ctx = ctx
@@ -84,9 +86,9 @@ module OPilot
         puts "    #{projects.length} project(s) visible"
         return puts("") if projects.empty?
 
+        comments = comment_checks(api, projects.first(MAX_COMMENT_CHECKS).map { |p| p["id"] })
         rows = projects.each_with_index.map do |project, i|
-          [label(project), roles[project["id"].to_s] || "not a member",
-           i < MAX_COMMENT_CHECKS ? may_comment(api, project["id"]) : "–",
+          [label(project), roles[project["id"].to_s] || "not a member", comments[i] || "–",
            Resource.create_wp_allowed?(project) ? "yes" : "no"]
         end
         table([["Project", "Role", "Comment", "Create WP"]] + rows)
@@ -121,7 +123,25 @@ module OPilot
         Hash.new("?")
       end
 
-      # The addComment link on one of the project's own work packages.
+      # may_comment for each id, in order, on a small pool of threads. The client
+      # keeps no state between requests, so the threads share it.
+      def comment_checks(api, ids)
+        queue = Queue.new
+        ids.each_with_index { |id, i| queue << [i, id] }
+        queue.close
+        results = Array.new(ids.length)
+        Array.new([COMMENT_CHECK_THREADS, ids.length].min) do
+          Thread.new do
+            while (job = queue.pop)
+              results[job[0]] = may_comment(api, job[1])
+            end
+          end
+        end.each(&:join)
+        results
+      end
+
+      # The addComment link on one of the project's own work packages. A failed
+      # read is "?", so one bad project never hides the others.
       def may_comment(api, project_id)
         res = api.work_packages(filters_json: Query.filter("project", "=", project_id), page_size: 1,
                                 include_subprojects: false)
@@ -129,6 +149,8 @@ module OPilot
         wp = Resource.elements(res.body).first
         return "?" unless wp
         wp.dig("_links", "addComment") ? "yes" : "no"
+      rescue Clients::OpenProject::Error
+        "?"
       end
 
       def label(project)
