@@ -21,6 +21,8 @@ module OPilot
       case cmd
       when "reset"  then Runners::Reset.new(@ctx).run
       when "usage"  then Runners::Usage.new(@ctx).run
+      # .opilot/, then read-only OpenProject calls; no log header.
+      when "status" then Runners::Status.new(@ctx).run
       # The agent loops — opilot's main mode. No arguments: they poll.
       when "agent"    then agent(rest)
       when "chat"     then session(cmd) { Runners::Chat.new(@ctx).run(rest.join(" ")) }
@@ -89,8 +91,6 @@ module OPilot
       when "plan"         then with_ids("dev plan", rest) { |ids| Runners::Fix.new(@ctx).plan_ids(*ids) }
       when "health"       then with_ids("dev health", rest) { |ids| Runners::Health.new(@ctx).run_ids(*ids) }
       when "refresh"      then refresh(rest)
-      # .opilot/, then read-only OpenProject calls; no log header.
-      when "status"       then Runners::Status.new(@ctx).run
       else
         $stderr.puts "unknown dev subcommand #{sub.inspect}"
         @ui.dev_usage

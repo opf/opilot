@@ -483,7 +483,7 @@ before touching anything under `lib/opilot/pd/`.
 ./opilot pd generate-wp <change-id>
 ./opilot pd implement <wp-id>...
 
-./opilot dev status   # list planned/shipped work packages
+./opilot status   # planned/shipped work packages, then each OpenProject project: role, may comment, may create WPs
 ./opilot usage     # OpenRouter spend: account balance, this key, model pricing
 ./opilot reset     # delete .opilot/ (clones included)
 
@@ -683,7 +683,7 @@ in CI.
 | `runners/op.rb` | Terminal `op` — one command per `Clients::OpenProject::Client` method it exposes. Three rules hold: **stdout is data** (JSON only, diagnostics to stderr, never `log_script`), every action **reads except `wp create`**, and **`--type` is required of every payload**. `wp form --required` is how you learn what else a project demands. The file header argues all three — read it there rather than re-deriving them |
 | `runners/gh.rb` | Terminal `gh` — GitHub read as the contributor bot, with `runners/op.rb`'s contract (JSON on stdout, reads only). `pr list` joins `Clients::GitHub#open_prs` with the local PR dirs, so an open PR nothing tracks shows `"tracked": null` |
 | `runners/appsignal.rb` | Terminal `appsignal` — incident → work package, then hands off to `Runners::Fix#ship_ids`. Owns the local-model guard, and every preflight runs before the create. Also the read commands `apps` and `incident list\|get` |
-| `runners/status.rb`, `runners/reset.rb` | Terminal `dev status` (`.opilot/`, then read-only OpenProject calls: each visible project with the token's role and whether it may comment and create work packages; a failed read is reported, never fatal) and `reset` (deletes `.opilot/`, after a confirmation) |
+| `runners/status.rb`, `runners/reset.rb` | Terminal `status` (`.opilot/`, then read-only OpenProject calls: each visible project with the token's role and whether it may comment and create work packages; a failed read is reported, never fatal) and `reset` (deletes `.opilot/`, after a confirmation) |
 | `clients/appsignal.rb` | AppSignal's GraphQL + V2 tracing APIs, assembled into one incident: metadata, the request payload, and the backtrace. The runner's client, never a tool for the model |
 | `clients/matrix.rb` | Matrix Client-Server API: whoami, display name, `/sync`, `m.notice` replies, reactions, typing. Over `Clients::HTTP` with a Bearer header |
 | `command_words.rb` | The `@opilot` command words (`build`/`fix`, `create wp`, `health`, the lenses), shared by the OpenProject and Matrix parsers |

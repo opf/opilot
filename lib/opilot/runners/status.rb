@@ -2,7 +2,7 @@ require "rainbow"
 
 module OPilot
   module Runners
-    # `./opilot dev status` — the work packages opilot has acted on (read from
+    # `./opilot status` — the work packages opilot has acted on (read from
     # .opilot/), then what the token may do in each OpenProject project. The
     # second part reads the API; a failure there is reported, never fatal.
     class Status

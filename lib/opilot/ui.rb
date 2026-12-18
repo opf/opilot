@@ -57,9 +57,8 @@ module OPilot
                                        summarize | health, or just talk.
                                        build offers numbered options when a fix
                                        has more than one shape; reply `build <n>`
-                                       to build one (one alias: fix). create wp
-                                       splits something out of the thread into a
-                                       new work package — it needs an allowlist
+                                       to build one (alias: fix). create wp makes
+                                       a new work package; it needs an allowlist
                    on an opilot PR:    any @opilot comment gets a reply — and
                                        code, if asked; refresh is `dev refresh`;
                                        close closes the PR without a merge
@@ -92,10 +91,6 @@ module OPilot
             address new review comments, push (with confirmation). Same thing
             `@opilot refresh` does on the PR itself.
 
-        ./opilot dev status
-            What opilot has planned or shipped, read from .opilot/, and the
-            OpenProject projects it can see: its role in each, and whether it
-            may comment and create work packages there. Reads only.
       DEV
     end
 
@@ -343,11 +338,12 @@ module OPilot
         #{indent(triggers, 2)}
 
         Terminal:
-          ./opilot dev <command>    software development: plan, commit, build, health, refresh, status
+          ./opilot dev <command>    software development: plan, commit, build, health, refresh
           ./opilot pd <command>     product development: the spec-driven pipeline
           ./opilot op|gh <command>  read the OpenProject or GitHub API directly (JSON out)
           ./opilot appsignal <cmd>  read production errors, or turn one into a work package and a PR
           ./opilot chat [message]   read-only chat about your local mirrors
+          ./opilot status           what opilot did, and where it may act in OpenProject
           ./opilot usage            Inference spend (OpenRouter), else the configured upstream
           ./opilot reset            delete .opilot/, clones included
 
