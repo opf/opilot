@@ -93,7 +93,9 @@ module OPilot
             `@opilot refresh` does on the PR itself.
 
         ./opilot dev status
-            What opilot has planned or shipped, read from .opilot/.
+            What opilot has planned or shipped, read from .opilot/, and the
+            OpenProject projects it can see: its role in each, and whether it
+            may comment and create work packages there. Reads only.
       DEV
     end
 

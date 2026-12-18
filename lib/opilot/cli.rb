@@ -89,7 +89,7 @@ module OPilot
       when "plan"         then with_ids("dev plan", rest) { |ids| Runners::Fix.new(@ctx).plan_ids(*ids) }
       when "health"       then with_ids("dev health", rest) { |ids| Runners::Health.new(@ctx).run_ids(*ids) }
       when "refresh"      then refresh(rest)
-      # Reads .opilot/ only — no config, no network, no log header.
+      # .opilot/, then read-only OpenProject calls; no log header.
       when "status"       then Runners::Status.new(@ctx).run
       else
         $stderr.puts "unknown dev subcommand #{sub.inspect}"

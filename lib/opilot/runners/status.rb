@@ -2,14 +2,30 @@ require "rainbow"
 
 module OPilot
   module Runners
-    # `./opilot dev status` — the work packages opilot has acted on. Reads
-    # .opilot/ only: no config, no network, no log header.
+    # `./opilot dev status` — the work packages opilot has acted on (read from
+    # .opilot/), then what the token may do in each OpenProject project. The
+    # second part reads the API; a failure there is reported, never fatal.
     class Status
-      def initialize(ctx)
+      Resource = Clients::OpenProject::Resource
+      Query    = Clients::OpenProject::Query
+
+      # One work-package read per project answers "may comment"; past this many
+      # projects the rest are shown unchecked rather than slowing the command.
+      MAX_COMMENT_CHECKS = 50
+
+      def initialize(ctx, api: nil)
         @ctx = ctx
+        @api = api
       end
 
       def run
+        work_packages
+        access
+      end
+
+      private
+
+      def work_packages
         items_dir = Helpers.items_dir(@ctx)
         dirs = items_dir.exist? ? items_dir.children.select(&:directory?).sort : []
 
@@ -32,7 +48,9 @@ module OPilot
         end
 
         if rows.empty?
-          puts "Nothing yet. Run ./opilot agent and mention @opilot on a work package."
+          puts ""
+          puts "  Nothing yet. Run ./opilot agent and mention @opilot on a work package."
+          puts ""
           return
         end
 
@@ -49,6 +67,82 @@ module OPilot
           r[:pr_urls].each { |u| puts "               PR: #{u}" }
         end
         puts ""
+      end
+
+      def access
+        unless @ctx.op_url && @ctx.token
+          puts "  OpenProject access: not checked — OPENPROJECT_URL and OPENPROJECT_TOKEN are not set."
+          puts ""
+          return
+        end
+        api = @api ||= Clients::OpenProject::Client.new(@ctx.op_url, @ctx.token)
+        me = api.me.value!
+        projects = all(:projects) { |page, size| api.projects(page: page, page_size: size) }
+        roles = project_roles(api)
+
+        puts Rainbow("  OpenProject access — #{@ctx.op_url} as #{me["name"]} (user #{me["id"]})").bold
+        puts "    #{projects.length} project(s) visible"
+        return puts("") if projects.empty?
+
+        rows = projects.each_with_index.map do |project, i|
+          [label(project), roles[project["id"].to_s] || "not a member",
+           i < MAX_COMMENT_CHECKS ? may_comment(api, project["id"]) : "–",
+           Resource.create_wp_allowed?(project) ? "yes" : "no"]
+        end
+        table([["Project", "Role", "Comment", "Create WP"]] + rows)
+        puts ""
+        puts "    Comment: opilot can answer @opilot there. Create WP: `create wp`, `pd` and"
+        puts "    `appsignal fix` can create work packages there. ? = no work package to check."
+        if projects.length > MAX_COMMENT_CHECKS
+          puts "    – = not checked: only the first #{MAX_COMMENT_CHECKS} projects are checked for comments."
+        end
+        puts ""
+      rescue Clients::OpenProject::Error => e
+        puts "  OpenProject access: could not read it (#{e.message})."
+        puts ""
+      end
+
+      # Every element of a collection; a failed page raises the typed error.
+      def all(what)
+        code, elements, = Clients::OpenProject::Lookup.new(@api).all_pages { |page, size| yield(page, size) }
+        raise Clients::OpenProject::Error.new("reading #{what} answered HTTP #{code}", code: code) unless elements
+        elements
+      end
+
+      # { project id => "Role, Role" } from the token's own memberships. A failed
+      # read shows "?" for every project rather than a wrong "not a member".
+      def project_roles(api)
+        all(:memberships) do |page, size|
+          api.memberships(filters_json: Query.filter("principal", "=", "me"), page: page, page_size: size)
+        end.to_h do |m|
+          [Resource.link_id(m, "project").to_s, Array(m.dig("_links", "roles")).map { |r| r["title"] }.join(", ")]
+        end
+      rescue Clients::OpenProject::Error
+        Hash.new("?")
+      end
+
+      # The addComment link on one of the project's own work packages.
+      def may_comment(api, project_id)
+        res = api.work_packages(filters_json: Query.filter("project", "=", project_id), page_size: 1,
+                                include_subprojects: false)
+        return "?" unless res.code == 200
+        wp = Resource.elements(res.body).first
+        return "?" unless wp
+        wp.dig("_links", "addComment") ? "yes" : "no"
+      end
+
+      def label(project)
+        name = project["name"].to_s
+        name = "#{name[0, 27]}…" if name.length > 28
+        "#{project["identifier"]}  #{name}"
+      end
+
+      def table(rows)
+        widths = rows.transpose.map { |col| col.map { |c| c.to_s.length }.max }
+        rows.each_with_index do |row, i|
+          line = "    " + row.each_with_index.map { |c, j| c.to_s.ljust(widths[j]) }.join("  ").rstrip
+          puts(i.zero? ? Rainbow(line).bold : line)
+        end
       end
     end
   end
